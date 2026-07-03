@@ -1,0 +1,1614 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>系统图生成工具 - 数据库课设</title>
+<style>
+  /* ============ 设计令牌（纯色，无渐变） ============ */
+  :root {
+    --bg-app: #f0f2f5;
+    --bg-panel: #ffffff;
+    --bg-soft: #f7f8fa;
+    --bg-hover: #eef1f5;
+    --bg-active: #e8edf5;
+
+    --text-strong: #1a2233;
+    --text-base: #3a4357;
+    --text-muted: #6b7689;
+    --text-faint: #9aa3b2;
+
+    --border: #e1e5eb;
+    --border-strong: #cdd3dc;
+
+    --accent: #2c5ec4;       /* 主蓝 */
+    --accent-hover: #2452ab;
+    --accent-soft: #e8f0fb;
+    --accent-border: #b8d0f0;
+
+    --success: #1f8a4c;
+    --success-hover: #197a40;
+    --success-soft: #e7f4ec;
+    --success-border: #b8deca;
+
+    --danger: #c8413b;
+    --danger-soft: #fcebea;
+    --danger-border: #f3c5c2;
+
+    --header-bg: #1a2233;
+    --header-text: #ffffff;
+    --header-muted: #9aa3b2;
+
+    --shadow-sm: 0 1px 2px rgba(26, 34, 51, 0.05);
+    --shadow-md: 0 2px 8px rgba(26, 34, 51, 0.08);
+    --shadow-lg: 0 8px 28px rgba(26, 34, 51, 0.18);
+
+    --radius-sm: 4px;
+    --radius-md: 6px;
+    --radius-lg: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", "Segoe UI", "宋体", sans-serif;
+    background: var(--bg-app);
+    color: var(--text-base);
+    font-size: 13px;
+    height: 100vh;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  .app { display: flex; flex-direction: column; height: 100vh; }
+
+  /* ============ 顶部栏 ============ */
+  header {
+    background: var(--header-bg);
+    color: var(--header-text);
+    padding: 0 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 52px;
+    flex-shrink: 0;
+    box-shadow: var(--shadow-md);
+    position: relative;
+    z-index: 10;
+  }
+  header h1 {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    margin-right: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  header h1::before {
+    content: "";
+    display: inline-block;
+    width: 4px;
+    height: 16px;
+    background: var(--accent);
+    border-radius: 2px;
+  }
+  header input[type="text"] {
+    flex: 1;
+    max-width: 360px;
+    padding: 7px 12px;
+    border: 1px solid #3a4357;
+    background: #232c3e;
+    color: #fff;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    transition: all 0.15s;
+  }
+  header input[type="text"]::placeholder { color: var(--header-muted); }
+  header input[type="text"]:focus {
+    outline: none;
+    border-color: var(--accent);
+    background: #2a3346;
+  }
+  header button {
+    padding: 7px 14px;
+    background: #2a3346;
+    color: #d6dae2;
+    border: 1px solid #3a4357;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 500;
+    transition: all 0.15s;
+    line-height: 1;
+  }
+  header button:hover { background: #353f55; color: #fff; }
+  header button.primary {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  header button.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+  header button.success {
+    background: var(--success);
+    color: #fff;
+    border-color: var(--success);
+  }
+  header button.success:hover { background: var(--success-hover); border-color: var(--success-hover); }
+  header .divider {
+    width: 1px;
+    height: 22px;
+    background: #3a4357;
+    margin: 0 4px;
+  }
+
+  /* ============ 主体 ============ */
+  main { display: flex; flex: 1; overflow: hidden; }
+
+  /* ============ 左侧编辑器 ============ */
+  aside.editor {
+    width: 380px;
+    background: var(--bg-panel);
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    flex-shrink: 0;
+    padding: 16px;
+  }
+  aside.editor h2 {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin: 16px 0 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    font-weight: 600;
+  }
+  aside.editor h2:first-child { margin-top: 0; }
+  aside.editor h2 .add-btn {
+    font-size: 12px;
+    color: var(--accent);
+    cursor: pointer;
+    padding: 3px 10px;
+    border: 1px dashed var(--accent-border);
+    border-radius: var(--radius-sm);
+    background: var(--accent-soft);
+    transition: all 0.15s;
+    letter-spacing: 0;
+    text-transform: none;
+    font-weight: 500;
+  }
+  aside.editor h2 .add-btn:hover {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+    border-style: solid;
+  }
+
+  /* 角色卡片 */
+  .role-block {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    margin-bottom: 10px;
+    background: var(--bg-panel);
+    overflow: hidden;
+    transition: border-color 0.15s;
+  }
+  .role-block:hover { border-color: var(--border-strong); }
+  .role-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    background: var(--bg-soft);
+    border-bottom: 1px solid var(--border);
+  }
+  .role-header::before {
+    content: "";
+    width: 3px;
+    height: 14px;
+    background: var(--accent);
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+  .role-header input {
+    flex: 1;
+    padding: 5px 8px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-strong);
+    background: var(--bg-panel);
+    transition: all 0.15s;
+  }
+  .role-header input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-soft);
+  }
+  .role-header .del,
+  .module-header .del,
+  .sub-item .del,
+  .flow-node .del {
+    color: var(--text-faint);
+    cursor: pointer;
+    padding: 3px 8px;
+    font-size: 11px;
+    border-radius: var(--radius-sm);
+    transition: all 0.15s;
+    user-select: none;
+  }
+  .role-header .del:hover,
+  .module-header .del:hover,
+  .sub-item .del:hover,
+  .flow-node .del:hover {
+    color: var(--danger);
+    background: var(--danger-soft);
+  }
+
+  /* 模块块 */
+  .module-block {
+    margin: 6px 10px 6px 22px;
+    padding: 6px 8px;
+    background: var(--bg-soft);
+    border-radius: var(--radius-sm);
+    border-left: 2px solid var(--accent);
+  }
+  .module-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 4px;
+  }
+  .module-header input {
+    flex: 1;
+    padding: 4px 8px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 12px;
+    color: var(--text-strong);
+    background: var(--bg-panel);
+    transition: all 0.15s;
+  }
+  .module-header input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-soft);
+  }
+
+  /* 子功能 */
+  .sub-list { margin-left: 10px; }
+  .sub-item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin: 4px 0;
+  }
+  .sub-item::before {
+    content: "·";
+    color: var(--text-faint);
+    font-size: 16px;
+    line-height: 1;
+  }
+  .sub-item input {
+    flex: 1;
+    padding: 3px 8px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    font-size: 11px;
+    color: var(--text-base);
+    background: transparent;
+    transition: all 0.15s;
+  }
+  .sub-item input:hover { background: var(--bg-panel); }
+  .sub-item input:focus {
+    outline: none;
+    border-color: var(--accent);
+    background: var(--bg-panel);
+    box-shadow: 0 0 0 2px var(--accent-soft);
+  }
+  .add-sub {
+    display: inline-block;
+    font-size: 11px;
+    color: var(--accent);
+    cursor: pointer;
+    margin: 4px 0 2px 10px;
+    padding: 2px 8px;
+    border-radius: var(--radius-sm);
+    transition: all 0.15s;
+  }
+  .add-sub:hover { background: var(--accent-soft); }
+  .add-module {
+    display: block;
+    font-size: 11px;
+    color: var(--text-muted);
+    cursor: pointer;
+    margin: 6px 10px 10px 22px;
+    padding: 5px 8px;
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius-sm);
+    text-align: center;
+    transition: all 0.15s;
+  }
+  .add-module:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  /* 流程节点编辑 */
+  .flow-node {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 5px 0;
+    padding: 5px 8px;
+    background: var(--bg-soft);
+    border-radius: var(--radius-sm);
+    border-left: 2px solid var(--success);
+  }
+  .flow-node select {
+    padding: 4px 6px;
+    font-size: 11px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    width: 76px;
+    background: var(--bg-panel);
+    color: var(--text-strong);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .flow-node select:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-soft);
+  }
+  .flow-node input {
+    flex: 1;
+    padding: 4px 8px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 11px;
+    color: var(--text-strong);
+    background: var(--bg-panel);
+    transition: all 0.15s;
+  }
+  .flow-node input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-soft);
+  }
+
+  /* 提示框 */
+  .hint {
+    color: var(--text-muted);
+    font-size: 11px;
+    margin: 8px 0;
+    padding: 8px 10px;
+    background: var(--accent-soft);
+    border-left: 3px solid var(--accent);
+    border-radius: var(--radius-sm);
+    line-height: 1.6;
+  }
+
+  /* ============ 右侧预览 ============ */
+  section.preview {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-app);
+    overflow: hidden;
+  }
+  nav.tabs {
+    display: flex;
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    overflow-x: auto;
+    padding: 0 8px;
+  }
+  nav.tabs button {
+    padding: 12px 16px;
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    transition: all 0.15s;
+    margin-bottom: -1px;
+  }
+  nav.tabs button:hover { color: var(--text-base); background: var(--bg-soft); }
+  nav.tabs button.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+    font-weight: 600;
+  }
+
+  /* 画布区 */
+  .canvas-wrap {
+    flex: 1;
+    overflow: auto;
+    padding: 28px;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    background:
+      radial-gradient(circle at 1px 1px, var(--border) 1px, transparent 0) 0 0 / 20px 20px;
+    background-color: var(--bg-app);
+  }
+  .canvas-wrap svg {
+    background: var(--bg-panel);
+    box-shadow: var(--shadow-md);
+    max-width: 100%;
+    height: auto;
+    border-radius: var(--radius-sm);
+  }
+
+  /* 操作栏 */
+  .actions {
+    background: var(--bg-panel);
+    border-top: 1px solid var(--border);
+    padding: 10px 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-shrink: 0;
+  }
+  .actions .info {
+    font-size: 11px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .actions .info::before {
+    content: "";
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    background: var(--success);
+    border-radius: 50%;
+  }
+  .actions button {
+    padding: 7px 16px;
+    background: var(--text-strong);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 500;
+    transition: all 0.15s;
+  }
+  .actions button:hover { background: var(--accent); }
+
+  /* ============ JSON 模态框 ============ */
+  .modal-mask {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(26, 34, 51, 0.5);
+    z-index: 1000;
+    justify-content: center;
+    align-items: center;
+    backdrop-filter: blur(2px);
+  }
+  .modal-mask.show { display: flex; }
+  .modal {
+    background: var(--bg-panel);
+    border-radius: var(--radius-lg);
+    width: 600px;
+    max-width: 92vw;
+    max-height: 86vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: var(--shadow-lg);
+    animation: pop 0.18s ease-out;
+  }
+  @keyframes pop {
+    from { transform: scale(0.96); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  .modal-header {
+    padding: 14px 18px;
+    background: var(--text-strong);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .modal-header .close {
+    cursor: pointer;
+    padding: 4px 10px;
+    font-size: 18px;
+    line-height: 1;
+    color: var(--header-muted);
+    border-radius: var(--radius-sm);
+    transition: all 0.15s;
+  }
+  .modal-header .close:hover { color: #fff; background: rgba(255,255,255,0.1); }
+  .modal-body {
+    padding: 16px 18px;
+    flex: 1;
+    overflow-y: auto;
+  }
+  .modal-body .intro {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+    padding: 10px 12px;
+    background: var(--bg-soft);
+    border-left: 3px solid var(--accent);
+    border-radius: var(--radius-sm);
+    line-height: 1.7;
+  }
+  .modal-body .intro code {
+    background: var(--bg-panel);
+    padding: 1px 6px;
+    border-radius: 3px;
+    color: var(--accent);
+    font-family: "SF Mono", "Consolas", monospace;
+    font-size: 11px;
+    border: 1px solid var(--border);
+  }
+  .modal-body textarea {
+    width: 100%;
+    min-height: 340px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    font-family: "SF Mono", "Consolas", "Monaco", monospace;
+    font-size: 12px;
+    resize: vertical;
+    line-height: 1.6;
+    color: var(--text-strong);
+    background: var(--bg-soft);
+    transition: all 0.15s;
+  }
+  .modal-body textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    background: var(--bg-panel);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+  .modal-footer {
+    padding: 12px 18px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    background: var(--bg-soft);
+  }
+  .modal-footer .tips {
+    font-size: 11px;
+    color: var(--text-muted);
+    flex: 1;
+  }
+  .modal-footer button {
+    padding: 8px 18px;
+    border: none;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 500;
+    transition: all 0.15s;
+  }
+  .modal-footer button.confirm {
+    background: var(--accent);
+    color: #fff;
+  }
+  .modal-footer button.confirm:hover { background: var(--accent-hover); }
+  .modal-footer button.cancel {
+    background: var(--bg-panel);
+    color: var(--text-base);
+    border: 1px solid var(--border-strong);
+  }
+  .modal-footer button.cancel:hover { background: var(--bg-hover); }
+  .modal-error {
+    color: var(--danger);
+    font-size: 11px;
+    margin-top: 8px;
+    min-height: 14px;
+    padding: 4px 8px;
+    background: var(--danger-soft);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--danger-border);
+  }
+
+  /* ============ 滚动条 ============ */
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb {
+    background: var(--border-strong);
+    border-radius: 5px;
+    border: 2px solid var(--bg-app);
+  }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-faint); }
+  ::-webkit-scrollbar-track { background: transparent; }
+  aside.editor::-webkit-scrollbar-thumb { border-color: var(--bg-panel); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>系统图生成工具</h1>
+    <input type="text" id="systemName" placeholder="输入系统名称（如：图书馆图书借阅系统）">
+    <button onclick="loadExample()">加载示例</button>
+    <button onclick="clearAll()">清空</button>
+    <span class="divider"></span>
+    <button class="success" onclick="openImportModal()">导入 JSON</button>
+    <button class="success" onclick="exportJSON()">导出 JSON</button>
+    <span class="divider"></span>
+    <button class="primary" onclick="exportAll()">导出全部 PNG</button>
+    <input type="file" id="fileInput" accept=".json,application/json" style="display:none" onchange="handleFileUpload(event)">
+  </header>
+  <main>
+    <!-- 左侧编辑器 -->
+    <aside class="editor">
+      <h2>角色与功能模块 <span class="add-btn" onclick="addRole()">+ 角色</span></h2>
+      <div id="rolesEditor"></div>
+      <div class="hint">说明：每个角色下可添加多个功能模块，每个模块下可添加子功能。结构图按"系统名 → 角色 → 模块 → 子功能"四级展示。</div>
+
+      <h2>核心业务流程节点 <span class="add-btn" onclick="addFlowNode()">+ 节点</span></h2>
+      <div id="flowEditor"></div>
+      <div class="hint">节点类型：start=起止(椭圆) / process=处理(矩形) / decision=判断(菱形) / end=结束(椭圆)。decision 节点会自动生成分支。</div>
+    </aside>
+
+    <!-- 右侧预览 -->
+    <section class="preview">
+      <nav class="tabs" id="tabs">
+        <button data-tab="structure" class="active" onclick="switchTab('structure')">系统功能结构图</button>
+        <button data-tab="module-all" onclick="switchTab('module-all')">全部角色模块图</button>
+        <!-- 动态角色模块图tab由JS插入 -->
+        <span id="dynamicTabs"></span>
+        <button data-tab="flow" onclick="switchTab('flow')">核心功能流程图</button>
+      </nav>
+      <div class="canvas-wrap">
+        <svg id="svgCanvas" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+      <div class="actions">
+        <span class="info" id="canvasInfo">未生成</span>
+        <button onclick="exportCurrent()">导出当前 PNG</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+// ============ 数据模型 ============
+let state = {
+  systemName: "",
+  roles: [],          // [{ name, modules: [{ name, subs: [string] }] }]
+  flow: []            // [{ type: 'start|process|decision|end', label }]
+};
+
+let currentTab = "structure";
+
+// ============ 默认示例数据（图书馆借阅系统） ============
+const EXAMPLE = {
+  systemName: "图书馆图书借阅系统",
+  roles: [
+    {
+      name: "管理员端",
+      modules: [
+        { name: "图书管理", subs: ["新书录入", "图书修改", "图书下架", "图书检索"] },
+        { name: "分类管理", subs: ["一级分类维护", "二级分类维护", "分类树浏览"] },
+        { name: "读者管理", subs: ["账户审核", "权限设置", "借阅历史查询"] },
+        { name: "借阅监管", subs: ["借阅记录查询", "逾期催还", "罚款生成"] },
+        { name: "公告管理", subs: ["公告发布", "公告上下架", "浏览统计"] }
+      ]
+    },
+    {
+      name: "读者端",
+      modules: [
+        { name: "图书检索", subs: ["按书名查询", "按作者查询", "按ISBN查询", "按分类浏览"] },
+        { name: "借阅归还", subs: ["发起借阅", "归还图书", "续借申请"] },
+        { name: "图书预约", subs: ["发起预约", "排队查询", "到书通知"] },
+        { name: "个人中心", subs: ["在借图书", "历史借阅", "罚款明细"] },
+        { name: "公告浏览", subs: ["通知列表", "公告详情"] }
+      ]
+    }
+  ],
+  flow: [
+    { type: "start", label: "开始" },
+    { type: "process", label: "读者检索图书" },
+    { type: "decision", label: "是否有可借库存?" },
+    { type: "process", label: "发起借阅请求" },
+    { type: "decision", label: "是否超过借阅上限?" },
+    { type: "process", label: "生成借阅记录并扣减库存" },
+    { type: "process", label: "到期归还或续借" },
+    { type: "decision", label: "是否逾期?" },
+    { type: "process", label: "生成罚款记录" },
+    { type: "end", label: "结束" }
+  ]
+};
+
+// ============ 编辑器渲染 ============
+function renderEditor() {
+  document.getElementById("systemName").value = state.systemName;
+  renderRoles();
+  renderFlow();
+}
+
+function renderRoles() {
+  const box = document.getElementById("rolesEditor");
+  box.innerHTML = "";
+  state.roles.forEach((role, ri) => {
+    const div = document.createElement("div");
+    div.className = "role-block";
+    div.innerHTML = `
+      <div class="role-header">
+        <input type="text" value="${escapeHtml(role.name)}" oninput="updateRoleName(${ri}, this.value)" placeholder="角色名称">
+        <span class="del" onclick="delRole(${ri})">删除</span>
+      </div>
+      <div class="modules" id="modules-${ri}"></div>
+      <span class="add-module" onclick="addModule(${ri})">+ 添加功能模块</span>
+    `;
+    box.appendChild(div);
+    renderModules(ri);
+  });
+}
+
+function renderModules(ri) {
+  const box = document.getElementById(`modules-${ri}`);
+  if (!box) return;
+  box.innerHTML = "";
+  state.roles[ri].modules.forEach((mod, mi) => {
+    const div = document.createElement("div");
+    div.className = "module-block";
+    div.innerHTML = `
+      <div class="module-header">
+        <input type="text" value="${escapeHtml(mod.name)}" oninput="updateModuleName(${ri}, ${mi}, this.value)" placeholder="模块名称">
+        <span class="del" onclick="delModule(${ri}, ${mi})">删除</span>
+      </div>
+      <div class="sub-list" id="subs-${ri}-${mi}"></div>
+      <span class="add-sub" onclick="addSub(${ri}, ${mi})">+ 子功能</span>
+    `;
+    box.appendChild(div);
+    renderSubs(ri, mi);
+  });
+}
+
+function renderSubs(ri, mi) {
+  const box = document.getElementById(`subs-${ri}-${mi}`);
+  if (!box) return;
+  box.innerHTML = "";
+  state.roles[ri].modules[mi].subs.forEach((s, si) => {
+    const div = document.createElement("div");
+    div.className = "sub-item";
+    div.innerHTML = `
+      <input type="text" value="${escapeHtml(s)}" oninput="updateSub(${ri}, ${mi}, ${si}, this.value)" placeholder="子功能">
+      <span class="del" onclick="delSub(${ri}, ${mi}, ${si})">×</span>
+    `;
+    box.appendChild(div);
+  });
+}
+
+function renderFlow() {
+  const box = document.getElementById("flowEditor");
+  box.innerHTML = "";
+  state.flow.forEach((n, ni) => {
+    const div = document.createElement("div");
+    div.className = "flow-node";
+    div.innerHTML = `
+      <select onchange="updateFlowType(${ni}, this.value)">
+        <option value="start" ${n.type==='start'?'selected':''}>起止</option>
+        <option value="process" ${n.type==='process'?'selected':''}>处理</option>
+        <option value="decision" ${n.type==='decision'?'selected':''}>判断</option>
+        <option value="end" ${n.type==='end'?'selected':''}>结束</option>
+      </select>
+      <input type="text" value="${escapeHtml(n.label)}" oninput="updateFlowLabel(${ni}, this.value)" placeholder="节点文字">
+      <span class="del" onclick="delFlowNode(${ni})">×</span>
+    `;
+    box.appendChild(div);
+  });
+}
+
+// ============ 数据操作 ============
+function addRole() {
+  state.roles.push({ name: "新角色", modules: [] });
+  renderRoles(); refreshTabs(); render();
+}
+function delRole(i) {
+  if (!confirm("删除该角色及其所有模块?")) return;
+  state.roles.splice(i, 1);
+  renderRoles(); refreshTabs(); render();
+}
+function updateRoleName(i, v) { state.roles[i].name = v; refreshTabs(); render(); }
+
+function addModule(ri) {
+  state.roles[ri].modules.push({ name: "新模块", subs: [] });
+  renderModules(ri); render();
+}
+function delModule(ri, mi) {
+  state.roles[ri].modules.splice(mi, 1);
+  renderModules(ri); render();
+}
+function updateModuleName(ri, mi, v) { state.roles[ri].modules[mi].name = v; render(); }
+
+function addSub(ri, mi) {
+  state.roles[ri].modules[mi].subs.push("新子功能");
+  renderSubs(ri, mi); render();
+}
+function delSub(ri, mi, si) {
+  state.roles[ri].modules[mi].subs.splice(si, 1);
+  renderSubs(ri, mi); render();
+}
+function updateSub(ri, mi, si, v) { state.roles[ri].modules[mi].subs[si] = v; render(); }
+
+function addFlowNode() {
+  state.flow.push({ type: "process", label: "新节点" });
+  renderFlow(); render();
+}
+function delFlowNode(i) { state.flow.splice(i, 1); renderFlow(); render(); }
+function updateFlowType(i, v) { state.flow[i].type = v; render(); }
+function updateFlowLabel(i, v) { state.flow[i].label = v; render(); }
+
+function loadExample() {
+  state = JSON.parse(JSON.stringify(EXAMPLE));
+  renderEditor(); refreshTabs(); render();
+}
+function clearAll() {
+  if (!confirm("清空所有数据?")) return;
+  state = { systemName: "", roles: [], flow: [] };
+  renderEditor(); refreshTabs(); render();
+}
+
+// ============ Tab 切换 ============
+function refreshTabs() {
+  // 渲染动态角色tab
+  const dyn = document.getElementById("dynamicTabs");
+  dyn.innerHTML = "";
+  state.roles.forEach((r, i) => {
+    const btn = document.createElement("button");
+    btn.dataset.tab = `module-${i}`;
+    btn.textContent = `${r.name}模块图`;
+    btn.onclick = () => switchTab(`module-${i}`);
+    dyn.appendChild(btn);
+  });
+  // 如果当前tab不存在了，回到structure
+  const allTabs = ["structure", "module-all", "flow", ...state.roles.map((_, i) => `module-${i}`)];
+  if (!allTabs.includes(currentTab)) currentTab = "structure";
+  updateTabActive();
+}
+
+function switchTab(tab) {
+  currentTab = tab;
+  updateTabActive();
+  render();
+}
+
+function updateTabActive() {
+  document.querySelectorAll("nav.tabs button").forEach(b => {
+    b.classList.toggle("active", b.dataset.tab === currentTab);
+  });
+}
+
+// ============ SVG 绘制 ============
+const SVG_NS = "http://www.w3.org/2000/svg";
+const FONT = "宋体, SimSun, serif";
+const COLOR_LINE = "#000";
+const COLOR_TEXT = "#000";
+const COLOR_FILL = "#fff";
+
+function el(tag, attrs = {}) {
+  const e = document.createElementNS(SVG_NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  return e;
+}
+
+function textWidth(s, size = 12) {
+  // 中文按size估算，英文按0.6*size
+  let w = 0;
+  for (const c of s) {
+    w += /[\u4e00-\u9fff（）()【】，、：；]/.test(c) ? size : size * 0.55;
+  }
+  return w;
+}
+
+// 绘制矩形框
+function drawBox(x, y, w, h, label, opts = {}) {
+  const g = el("g");
+  const rect = el("rect", {
+    x, y, width: w, height: h,
+    fill: COLOR_FILL, stroke: COLOR_LINE, "stroke-width": opts.strokeWidth || 1
+  });
+  if (opts.dashed) rect.setAttribute("stroke-dasharray", "4,3");
+  g.appendChild(rect);
+  if (label) {
+    const t = el("text", {
+      x: x + w/2, y: y + h/2,
+      "text-anchor": "middle", "dominant-baseline": "central",
+      "font-family": FONT, "font-size": opts.fontSize || 12,
+      fill: COLOR_TEXT
+    });
+    t.textContent = label;
+    g.appendChild(t);
+  }
+  return g;
+}
+
+// 绘制椭圆
+function drawEllipse(x, y, w, h, label, opts = {}) {
+  const g = el("g");
+  g.appendChild(el("ellipse", {
+    cx: x + w/2, cy: y + h/2, rx: w/2, ry: h/2,
+    fill: COLOR_FILL, stroke: COLOR_LINE, "stroke-width": 1
+  }));
+  const t = el("text", {
+    x: x + w/2, y: y + h/2,
+    "text-anchor": "middle", "dominant-baseline": "central",
+    "font-family": FONT, "font-size": opts.fontSize || 12,
+    fill: COLOR_TEXT
+  });
+  t.textContent = label;
+  g.appendChild(t);
+  return g;
+}
+
+// 绘制菱形
+function drawDiamond(x, y, w, h, label, opts = {}) {
+  const g = el("g");
+  const cx = x + w/2, cy = y + h/2;
+  g.appendChild(el("path", {
+    d: `M ${cx} ${y} L ${x+w} ${cy} L ${cx} ${y+h} L ${x} ${cy} Z`,
+    fill: COLOR_FILL, stroke: COLOR_LINE, "stroke-width": 1
+  }));
+  const t = el("text", {
+    x: cx, y: cy,
+    "text-anchor": "middle", "dominant-baseline": "central",
+    "font-family": FONT, "font-size": opts.fontSize || 11,
+    fill: COLOR_TEXT
+  });
+  t.textContent = label;
+  g.appendChild(t);
+  return g;
+}
+
+// 连线（带箭头）
+function drawLine(x1, y1, x2, y2, opts = {}) {
+  const g = el("g");
+  const line = el("line", {
+    x1, y1, x2, y2,
+    stroke: COLOR_LINE, "stroke-width": 1,
+    fill: "none"
+  });
+  if (opts.dashed) line.setAttribute("stroke-dasharray", "4,3");
+  g.appendChild(line);
+  // 箭头
+  const angle = Math.atan2(y2 - y1, x2 - x1);
+  const ah = 6;
+  const arrow = el("polygon", {
+    points: `${x2},${y2} ${x2 - ah * Math.cos(angle - Math.PI/6)},${y2 - ah * Math.sin(angle - Math.PI/6)} ${x2 - ah * Math.cos(angle + Math.PI/6)},${y2 - ah * Math.sin(angle + Math.PI/6)}`,
+    fill: COLOR_LINE
+  });
+  g.appendChild(arrow);
+  return g;
+}
+
+// 连线（无箭头，结构图用）
+function drawConn(x1, y1, x2, y2) {
+  return el("line", {
+    x1, y1, x2, y2,
+    stroke: COLOR_LINE, "stroke-width": 1
+  });
+}
+
+// 折线连接（树状）
+function drawTreeConn(x1, y1, x2, y2) {
+  const midY = (y1 + y2) / 2;
+  const p = el("path", {
+    d: `M ${x1} ${y1} L ${x1} ${midY} L ${x2} ${midY} L ${x2} ${y2}`,
+    stroke: COLOR_LINE, "stroke-width": 1, fill: "none"
+  });
+  return p;
+}
+
+// ============ 渲染主函数 ============
+function render() {
+  const svg = document.getElementById("svgCanvas");
+  svg.innerHTML = "";
+  // 重置defs
+  let W = 800, H = 600;
+  if (currentTab === "structure") {
+    const r = drawStructure();
+    W = r.w; H = r.h;
+    r.nodes.forEach(n => svg.appendChild(n));
+  } else if (currentTab === "module-all") {
+    const r = drawAllModules();
+    W = r.w; H = r.h;
+    r.nodes.forEach(n => svg.appendChild(n));
+  } else if (currentTab && currentTab.startsWith("module-")) {
+    const idx = parseInt(currentTab.split("-")[1]);
+    const r = drawSingleModule(idx);
+    W = r.w; H = r.h;
+    r.nodes.forEach(n => svg.appendChild(n));
+  } else if (currentTab === "flow") {
+    const r = drawFlow();
+    W = r.w; H = r.h;
+    r.nodes.forEach(n => svg.appendChild(n));
+  }
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("width", W);
+  svg.setAttribute("height", H);
+  document.getElementById("canvasInfo").textContent = `尺寸 ${W} × ${H} px ｜ 当前: ${tabLabel(currentTab)}`;
+}
+
+function tabLabel(tab) {
+  const btn = document.querySelector(`nav.tabs button[data-tab="${tab}"]`);
+  return btn ? btn.textContent : tab;
+}
+
+// ============ 系统功能结构图（四级树） ============
+function drawStructure() {
+  const nodes = [];
+  const padX = 40, padY = 30;
+  const levelH = 70;     // 行高
+  const boxH = 36;
+  const boxWMin = 90;
+  const subBoxH = 28;
+  const subBoxWMin = 70;
+  const hGap = 16, vGap = 30;
+
+  // 计算每个子树宽度
+  // 第4层（子功能）宽度
+  function subW(s) { return Math.max(subBoxWMin, textWidth(s, 11) + 16); }
+  // 第3层（模块）宽度 = max(模块名宽, 子功能总宽+间距)
+  function modW(mod) {
+    const nameW = Math.max(boxWMin, textWidth(mod.name, 12) + 20);
+    if (mod.subs.length === 0) return nameW;
+    const subsW = mod.subs.reduce((a, s) => a + subW(s), 0) + (mod.subs.length - 1) * hGap;
+    return Math.max(nameW, subsW);
+  }
+  // 第2层（角色）宽度
+  function roleW(role) {
+    const nameW = Math.max(boxWMin, textWidth(role.name, 13) + 24);
+    if (role.modules.length === 0) return nameW;
+    const modsW = role.modules.reduce((a, m) => a + modW(m), 0) + (role.modules.length - 1) * hGap * 2;
+    return Math.max(nameW, modsW);
+  }
+
+  // 顶层系统名宽度
+  const sysName = state.systemName || "系统名称";
+  const sysW = Math.max(200, textWidth(sysName, 14) + 40);
+  const rolesTotalW = state.roles.reduce((a, r) => a + roleW(r), 0) + Math.max(0, (state.roles.length - 1) * hGap * 3);
+  const totalW = Math.max(sysW + 80, rolesTotalW);
+  const W = totalW + padX * 2;
+
+  // 顶层系统名居中
+  const sysX = (W - sysW) / 2;
+  const sysY = padY;
+  nodes.push(drawBox(sysX, sysY, sysW, boxH + 4, sysName, { fontSize: 14, strokeWidth: 1.2 }));
+  const sysBottomY = sysY + boxH + 4;
+
+  // 第2层：角色
+  let cursorX = padX + (W - padX * 2 - rolesTotalW) / 2;
+  if (state.roles.length === 0) cursorX = (W - 100) / 2;
+  const roleY = sysBottomY + levelH;
+  state.roles.forEach((role, ri) => {
+    const rw = roleW(role);
+    const rNameW = Math.max(boxWMin, textWidth(role.name, 13) + 24);
+    const rx = cursorX + (rw - rNameW) / 2;
+    nodes.push(drawBox(rx, roleY, rNameW, boxH, role.name, { fontSize: 13, strokeWidth: 1 }));
+    // 连接到系统名
+    nodes.push(drawTreeConn(rx + rNameW/2, roleY, sysX + sysW/2, sysBottomY));
+    // 第3层：模块
+    let modCursorX = cursorX;
+    const modY = roleY + boxH + levelH - 10;
+    role.modules.forEach((mod, mi) => {
+      const mw = modW(mod);
+      const mNameW = Math.max(boxWMin, textWidth(mod.name, 12) + 20);
+      const mx = modCursorX + (mw - mNameW) / 2;
+      nodes.push(drawBox(mx, modY, mNameW, boxH, mod.name, { fontSize: 12 }));
+      // 连接到角色
+      nodes.push(drawTreeConn(mx + mNameW/2, modY, rx + rNameW/2, roleY + boxH));
+      // 第4层：子功能
+      if (mod.subs.length > 0) {
+        const subTotalW = mod.subs.reduce((a, s) => a + subW(s), 0) + (mod.subs.length - 1) * hGap;
+        let subCursorX = modCursorX + (mw - subTotalW) / 2;
+        const subY = modY + boxH + vGap + 6;
+        mod.subs.forEach((s, si) => {
+          const sw = subW(s);
+          nodes.push(drawBox(subCursorX, subY, sw, subBoxH, s, { fontSize: 11 }));
+          nodes.push(drawTreeConn(subCursorX + sw/2, subY, mx + mNameW/2, modY + boxH));
+          subCursorX += sw + hGap;
+        });
+      }
+      modCursorX += mw + hGap * 2;
+    });
+    cursorX += rw + hGap * 3;
+  });
+
+  // 计算总高
+  let maxSubY = roleY + boxH;
+  // 简化：取最后一层底
+  state.roles.forEach(role => {
+    role.modules.forEach(mod => {
+      if (mod.subs.length > 0) {
+        maxSubY = Math.max(maxSubY, roleY + boxH + (levelH - 10) + boxH + vGap + 6 + subBoxH);
+      } else {
+        maxSubY = Math.max(maxSubY, roleY + boxH + (levelH - 10) + boxH);
+      }
+    });
+  });
+  const H = maxSubY + padY;
+
+  return { nodes, w: W, h: H };
+}
+
+// ============ 单角色模块图（三级树） ============
+function drawSingleModule(roleIdx) {
+  const role = state.roles[roleIdx];
+  const nodes = [];
+  const padX = 40, padY = 30;
+  const boxH = 40;
+  const subBoxH = 30;
+  const hGap = 20, vGap = 40;
+
+  function subW(s) { return Math.max(80, textWidth(s, 11) + 16); }
+  function modW(mod) {
+    const nameW = Math.max(110, textWidth(mod.name, 13) + 24);
+    if (mod.subs.length === 0) return nameW;
+    const subsW = mod.subs.reduce((a, s) => a + subW(s), 0) + (mod.subs.length - 1) * hGap;
+    return Math.max(nameW, subsW);
+  }
+
+  const rName = role.name;
+  const rNameW = Math.max(140, textWidth(rName, 14) + 30);
+  const modsTotalW = role.modules.reduce((a, m) => a + modW(m), 0) + Math.max(0, (role.modules.length - 1) * hGap * 2);
+  const totalW = Math.max(rNameW + 80, modsTotalW);
+  const W = totalW + padX * 2;
+
+  const rx = (W - rNameW) / 2;
+  const ry = padY;
+  nodes.push(drawBox(rx, ry, rNameW, boxH, rName, { fontSize: 14, strokeWidth: 1.2 }));
+  const rBottom = ry + boxH;
+
+  let cursorX = padX + (W - padX * 2 - modsTotalW) / 2;
+  if (role.modules.length === 0) cursorX = (W - 100) / 2;
+  const modY = rBottom + vGap + 20;
+  role.modules.forEach((mod, mi) => {
+    const mw = modW(mod);
+    const mNameW = Math.max(110, textWidth(mod.name, 13) + 24);
+    const mx = cursorX + (mw - mNameW) / 2;
+    nodes.push(drawBox(mx, modY, mNameW, boxH, mod.name, { fontSize: 13 }));
+    nodes.push(drawTreeConn(mx + mNameW/2, modY, rx + rNameW/2, rBottom));
+    if (mod.subs.length > 0) {
+      const subTotalW = mod.subs.reduce((a, s) => a + subW(s), 0) + (mod.subs.length - 1) * hGap;
+      let subCursorX = cursorX + (mw - subTotalW) / 2;
+      const subY = modY + boxH + vGap;
+      mod.subs.forEach(s => {
+        const sw = subW(s);
+        nodes.push(drawBox(subCursorX, subY, sw, subBoxH, s, { fontSize: 11 }));
+        nodes.push(drawTreeConn(subCursorX + sw/2, subY, mx + mNameW/2, modY + boxH));
+        subCursorX += sw + hGap;
+      });
+    }
+    cursorX += mw + hGap * 2;
+  });
+
+  let maxBottom = rBottom + vGap + 20 + boxH;
+  if (role.modules.some(m => m.subs.length > 0)) {
+    maxBottom = rBottom + vGap + 20 + boxH + vGap + subBoxH;
+  }
+  const H = maxBottom + padY;
+  return { nodes, w: W, h: H };
+}
+
+// ============ 全部角色模块图（并排） ============
+function drawAllModules() {
+  if (state.roles.length === 0) {
+    return { nodes: [], w: 400, h: 100 };
+  }
+  // 依次绘制各角色模块图，横向排列
+  const allNodes = [];
+  const padX = 30, padGap = 40;
+  let cursorX = padX;
+  let maxH = 0;
+  state.roles.forEach((role, ri) => {
+    const r = drawSingleModuleAt(ri, cursorX, 30);
+    r.nodes.forEach(n => allNodes.push(n));
+    cursorX += r.w + padGap;
+    maxH = Math.max(maxH, r.h);
+  });
+  const W = cursorX - padGap + padX;
+  return { nodes: allNodes, w: W, h: maxH };
+}
+
+function drawSingleModuleAt(roleIdx, offsetX, offsetY) {
+  const role = state.roles[roleIdx];
+  const nodes = [];
+  const boxH = 40;
+  const subBoxH = 30;
+  const hGap = 20, vGap = 40;
+  const padX = 30, padY = 30;
+
+  function subW(s) { return Math.max(80, textWidth(s, 11) + 16); }
+  function modW(mod) {
+    const nameW = Math.max(110, textWidth(mod.name, 13) + 24);
+    if (mod.subs.length === 0) return nameW;
+    const subsW = mod.subs.reduce((a, s) => a + subW(s), 0) + (mod.subs.length - 1) * hGap;
+    return Math.max(nameW, subsW);
+  }
+
+  const rName = role.name;
+  const rNameW = Math.max(140, textWidth(rName, 14) + 30);
+  const modsTotalW = role.modules.reduce((a, m) => a + modW(m), 0) + Math.max(0, (role.modules.length - 1) * hGap * 2);
+  const totalW = Math.max(rNameW + 60, modsTotalW);
+  const W = totalW + padX * 2;
+
+  const rx = offsetX + (W - rNameW) / 2;
+  const ry = offsetY;
+  nodes.push(drawBox(rx, ry, rNameW, boxH, rName, { fontSize: 14, strokeWidth: 1.2 }));
+  const rBottom = ry + boxH;
+
+  let cursorX = offsetX + padX + (W - padX * 2 - modsTotalW) / 2;
+  const modY = rBottom + vGap + 20;
+  role.modules.forEach(mod => {
+    const mw = modW(mod);
+    const mNameW = Math.max(110, textWidth(mod.name, 13) + 24);
+    const mx = cursorX + (mw - mNameW) / 2;
+    nodes.push(drawBox(mx, modY, mNameW, boxH, mod.name, { fontSize: 13 }));
+    nodes.push(drawTreeConn(mx + mNameW/2, modY, rx + rNameW/2, rBottom));
+    if (mod.subs.length > 0) {
+      const subTotalW = mod.subs.reduce((a, s) => a + subW(s), 0) + (mod.subs.length - 1) * hGap;
+      let subCursorX = cursorX + (mw - subTotalW) / 2;
+      const subY = modY + boxH + vGap;
+      mod.subs.forEach(s => {
+        const sw = subW(s);
+        nodes.push(drawBox(subCursorX, subY, sw, subBoxH, s, { fontSize: 11 }));
+        nodes.push(drawTreeConn(subCursorX + sw/2, subY, mx + mNameW/2, modY + boxH));
+        subCursorX += sw + hGap;
+      });
+    }
+    cursorX += mw + hGap * 2;
+  });
+
+  let maxBottom = rBottom + vGap + 20 + boxH;
+  if (role.modules.some(m => m.subs.length > 0)) {
+    maxBottom = rBottom + vGap + 20 + boxH + vGap + subBoxH;
+  }
+  const H = maxBottom + padY;
+  return { nodes, w: W, h: H };
+}
+
+// ============ 流程图 ============
+function drawFlow() {
+  const nodes = [];
+  const padX = 60, padY = 30;
+  const boxW = 180, boxH = 44;
+  const vGap = 24;
+  const branchGap = 200; // 分支横向偏移
+
+  if (state.flow.length === 0) {
+    return { nodes: [], w: 400, h: 100 };
+  }
+
+  // 主流程纵向布局，decision节点向右分支
+  const W = 520;
+  const cx = W / 2;
+  let y = padY;
+  const positions = []; // {x, y, w, h, type, label, isBranch}
+
+  state.flow.forEach((n, i) => {
+    let w = boxW, h = boxH;
+    if (n.type === "decision") { w = 160; h = 60; }
+    if (n.type === "start" || n.type === "end") { w = 120; h = 40; }
+    positions.push({ x: cx - w/2, y, w, h, type: n.type, label: n.label, idx: i });
+    y += h + vGap;
+  });
+  const H = y + padY - vGap;
+
+  // 先画连线
+  for (let i = 0; i < positions.length - 1; i++) {
+    const a = positions[i], b = positions[i+1];
+    if (a.type === "decision") {
+      // 主线下行（"是"分支）
+      nodes.push(drawLine(a.x + a.w/2, a.y + a.h, b.x + b.w/2, b.y));
+      const t = el("text", {
+        x: a.x + a.w/2 + 8, y: (a.y + a.h + b.y) / 2,
+        "font-family": FONT, "font-size": 11, fill: COLOR_TEXT
+      });
+      t.textContent = "是";
+      nodes.push(t);
+      // "否"分支横向（虚线，指向下一个decision或结尾，简化为指向下一个节点的右侧空白）
+      // 这里"否"分支连接到后续最近的一个非紧跟的节点（如有），否则画一段短虚线
+      let negTarget = null;
+      for (let j = i + 2; j < positions.length; j++) {
+        if (positions[j].type === "end" || positions[j].type === "process") {
+          negTarget = positions[j];
+          break;
+        }
+      }
+      if (negTarget) {
+        // 画折线：从a右侧 → 向右 → 向下 → 到negTarget右侧
+        const startX = a.x + a.w;
+        const startY = a.y + a.h/2;
+        const endX = negTarget.x + negTarget.w;
+        const endY = negTarget.y + negTarget.h/2;
+        const midX = Math.max(startX, endX) + 60;
+        const path = el("path", {
+          d: `M ${startX} ${startY} L ${midX} ${startY} L ${midX} ${endY} L ${endX} ${endY}`,
+          stroke: COLOR_LINE, "stroke-width": 1, fill: "none", "stroke-dasharray": "4,3"
+        });
+        nodes.push(path);
+        // 箭头
+        const angle = Math.atan2(0, -1);
+        const ah = 6;
+        nodes.push(el("polygon", {
+          points: `${endX},${endY} ${endX - ah*Math.cos(angle - Math.PI/6)},${endY - ah*Math.sin(angle - Math.PI/6)} ${endX - ah*Math.cos(angle + Math.PI/6)},${endY - ah*Math.sin(angle + Math.PI/6)}`,
+          fill: COLOR_LINE
+        }));
+        const tn = el("text", {
+          x: startX + 6, y: startY - 4,
+          "font-family": FONT, "font-size": 11, fill: COLOR_TEXT
+        });
+        tn.textContent = "否";
+        nodes.push(tn);
+      }
+    } else {
+      nodes.push(drawLine(a.x + a.w/2, a.y + a.h, b.x + b.w/2, b.y));
+    }
+  }
+
+  // 再画节点
+  positions.forEach(p => {
+    if (p.type === "start" || p.type === "end") {
+      nodes.push(drawEllipse(p.x, p.y, p.w, p.h, p.label, { fontSize: 12 }));
+    } else if (p.type === "decision") {
+      nodes.push(drawDiamond(p.x, p.y, p.w, p.h, p.label, { fontSize: 11 }));
+    } else {
+      nodes.push(drawBox(p.x, p.y, p.w, p.h, p.label, { fontSize: 12 }));
+    }
+  });
+
+  return { nodes, w: W, h: H };
+}
+
+// ============ 导出 PNG ============
+function exportCurrent() {
+  const svg = document.getElementById("svgCanvas");
+  const filename = (state.systemName || "系统图") + "_" + tabLabel(currentTab) + ".png";
+  exportSVGtoPNG(svg, filename);
+}
+
+function exportAll() {
+  if (!state.systemName) {
+    alert("请先填写系统名称");
+    return;
+  }
+  const tabs = ["structure", "module-all", ...state.roles.map((_, i) => `module-${i}`), "flow"];
+  let i = 0;
+  function next() {
+    if (i >= tabs.length) return;
+    const tab = tabs[i++];
+    switchTab(tab);
+    setTimeout(() => {
+      const svg = document.getElementById("svgCanvas");
+      const filename = state.systemName + "_" + tabLabel(tab) + ".png";
+      exportSVGtoPNG(svg, filename);
+      setTimeout(next, 400);
+    }, 200);
+  }
+  next();
+}
+
+function exportSVGtoPNG(svgEl, filename) {
+  const svgData = new XMLSerializer().serializeToString(svgEl);
+  const blob = new Blob([svgData], { type: "image/svg+xml;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const img = new Image();
+  img.onload = function() {
+    const scale = 2; // 2倍清晰度
+    const W = parseFloat(svgEl.getAttribute("width")) || 800;
+    const H = parseFloat(svgEl.getAttribute("height")) || 600;
+    const canvas = document.createElement("canvas");
+    canvas.width = W * scale;
+    canvas.height = H * scale;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    URL.revokeObjectURL(url);
+    canvas.toBlob(function(b) {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(b);
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }, "image/png");
+  };
+  img.onerror = function() {
+    alert("导出失败，请重试");
+    URL.revokeObjectURL(url);
+  };
+  img.src = url;
+}
+
+// ============ 工具函数 ============
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[c]);
+}
+
+// ============ 系统名称输入 ============
+document.getElementById("systemName").addEventListener("input", function(e) {
+  state.systemName = e.target.value;
+  render();
+});
+
+// ============ 初始化 ============
+loadExample();
+
+// ============ JSON 导入/导出 ============
+function exportJSON() {
+  const data = {
+    _meta: {
+      tool: "系统图生成工具",
+      version: "1.0",
+      exportedAt: new Date().toISOString(),
+      description: "导入此文件可一键还原系统图配置；可复用于其他系统"
+    },
+    systemName: state.systemName,
+    roles: state.roles,
+    flow: state.flow
+  };
+  const json = JSON.stringify(data, null, 2);
+  const blob = new Blob([json], { type: "application/json;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const safeName = (state.systemName || "系统图配置").replace(/[\\/:*?"<>|]/g, "_");
+  a.href = url;
+  a.download = safeName + ".json";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function openImportModal() {
+  const modal = document.getElementById("importModal");
+  const ta = document.getElementById("importTextarea");
+  const err = document.getElementById("importError");
+  // 预填当前配置作为参考
+  ta.value = JSON.stringify({
+    systemName: state.systemName,
+    roles: state.roles,
+    flow: state.flow
+  }, null, 2);
+  err.textContent = "";
+  modal.classList.add("show");
+  ta.focus();
+  ta.setSelectionRange(0, 0);
+}
+
+function closeImportModal() {
+  document.getElementById("importModal").classList.remove("show");
+}
+
+function confirmImport() {
+  const ta = document.getElementById("importTextarea");
+  const err = document.getElementById("importError");
+  err.textContent = "";
+  let data;
+  try {
+    data = JSON.parse(ta.value);
+  } catch (e) {
+    err.textContent = "JSON 格式错误：" + e.message;
+    return;
+  }
+  // 兼容带 _meta 的导出格式
+  const cleaned = normalizeData(data);
+  const v = validateData(cleaned, err);
+  if (!v) return;
+  state = cleaned;
+  renderEditor();
+  refreshTabs();
+  render();
+  closeImportModal();
+}
+
+function normalizeData(data) {
+  return {
+    systemName: typeof data.systemName === "string" ? data.systemName : "",
+    roles: Array.isArray(data.roles) ? data.roles.map(r => ({
+      name: String(r.name || "未命名角色"),
+      modules: Array.isArray(r.modules) ? r.modules.map(m => ({
+        name: String(m.name || "未命名模块"),
+        subs: Array.isArray(m.subs) ? m.subs.map(s => String(s)) : []
+      })) : []
+    })) : [],
+    flow: Array.isArray(data.flow) ? data.flow.map(n => ({
+      type: ["start","process","decision","end"].includes(n.type) ? n.type : "process",
+      label: String(n.label || "")
+    })) : []
+  };
+}
+
+function validateData(data, errEl) {
+  if (typeof data.systemName !== "string") { errEl.textContent = "systemName 必须为字符串"; return false; }
+  if (data.roles.length === 0 && data.flow.length === 0) {
+    errEl.textContent = "roles 与 flow 不能同时为空"; return false;
+  }
+  return true;
+}
+
+// 文件上传导入
+function handleFileUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    let data;
+    try {
+      data = JSON.parse(e.target.result);
+    } catch (err) {
+      alert("JSON 解析失败：" + err.message);
+      event.target.value = "";
+      return;
+    }
+    const cleaned = normalizeData(data);
+    state = cleaned;
+    renderEditor();
+    refreshTabs();
+    render();
+    alert("已从 " + file.name + " 导入配置");
+  };
+  reader.onerror = function() { alert("文件读取失败"); };
+  reader.readAsText(file, "utf-8");
+  event.target.value = "";
+}
+
+// 拖拽导入
+document.addEventListener("dragover", function(e) { e.preventDefault(); });
+document.addEventListener("drop", function(e) {
+  e.preventDefault();
+  const file = e.dataTransfer.files[0];
+  if (!file || !file.name.endsWith(".json")) return;
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    try {
+      const data = JSON.parse(ev.target.result);
+      state = normalizeData(data);
+      renderEditor(); refreshTabs(); render();
+      alert("已拖入导入 " + file.name);
+    } catch (err) { alert("JSON 解析失败：" + err.message); }
+  };
+  reader.readAsText(file, "utf-8");
+});
+</script>
+
+<!-- JSON 导入模态框 -->
+<div class="modal-mask" id="importModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span>导入 JSON 配置</span>
+      <span class="close" onclick="closeImportModal()">×</span>
+    </div>
+    <div class="modal-body">
+      <div class="intro">
+        在下方文本框中粘贴 JSON 配置（可先修改后导入），或直接将 <code>.json</code> 文件拖入页面任意位置即可导入。<br>
+        必填字段：<code>systemName</code>(字符串)、<code>roles</code>(数组)、<code>flow</code>(数组)。详细格式见同目录 <code>JSON配置说明.md</code>。
+      </div>
+      <textarea id="importTextarea" spellcheck="false"></textarea>
+      <div class="modal-error" id="importError"></div>
+    </div>
+    <div class="modal-footer">
+      <span class="tips">提示：导入会覆盖当前内容，请先导出备份</span>
+      <button class="cancel" onclick="closeImportModal()">取消</button>
+      <button class="confirm" onclick="confirmImport()">确认导入</button>
+    </div>
+  </div>
+</div>
+</body>
+</html>
